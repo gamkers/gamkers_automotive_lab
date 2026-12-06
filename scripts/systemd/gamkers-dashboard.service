@@ -1,0 +1,15 @@
+[Unit]
+Description=Gamkers CAN lab dashboard (FastAPI, port 8000)
+After=default.target
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/CANLAB/dashboard
+# vcan0 is created at boot by the system service gamkers-vcan.service; wait for it.
+ExecStartPre=/bin/sh -c 'for i in $$(seq 60); do ip link show vcan0 >/dev/null 2>&1 && exit 0; sleep 1; done; echo "vcan0 missing"; exit 1'
+ExecStart=%h/CANLAB/dashboard/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,22 @@
+# Gamkers CAN lab in Docker:  lab docker up   (or: sudo docker compose up -d --build)
+name: gamkers-lab
+services:
+  lab:
+    build:
+      context: .
+      args:
+        LAB_UID: ${LAB_UID:-1000}
+    image: gamkers/can-lab:latest
+    container_name: gamkers-lab
+    restart: unless-stopped        # comes back by itself after a reboot
+    cap_add: [NET_ADMIN]           # only to create vcan0 inside the container's own network namespace
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      # LAN only - do not port-forward this on your router. Set LAB_BIND=127.0.0.1 to keep it on the Pi.
+      - "${LAB_BIND:-0.0.0.0}:8000:8000"
+    environment:
+      DISPLAY: ${LAB_DISPLAY:-:0}
+      ICSIM: ${LAB_ICSIM:-1}       # 0 = no ICSim window (e.g. a Pi without a desktop)
+    volumes:
+      - ./dashboard/recordings:/app/recordings
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro

@@ -1,0 +1,110 @@
+#!/bin/bash
+# Gamkers Automotive Security Lab - one command to run everything.
+#   lab start | stop | restart | status | logs [dashboard|icsim] | open | autostart on|off
+#   lab docker   switch to running the lab in Docker (container gamkers-lab)
+#   lab native   switch back to the systemd services on the Pi
+set -u
+UNITS=(gamkers-dashboard.service gamkers-icsim.service)
+PORT=8000
+LAB_DIR=${LAB_DIR:-$HOME/CANLAB}
+MODE_FILE=$HOME/.config/gamkers-lab/mode
+CT=gamkers-lab
+G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; B=$'\e[1m'; N=$'\e[0m'
+sc() { systemctl --user "$@"; }
+dk() { sudo docker "$@"; }                       # docker needs root; the user is not put in the docker group
+dc() { (cd "$LAB_DIR" && sudo docker compose "$@"); }
+mode() { cat "$MODE_FILE" 2>/dev/null || echo native; }
+set_mode() { mkdir -p "${MODE_FILE%/*}"; echo "$1" > "$MODE_FILE"; }
+
+ensure_vcan() {
+  ip link show vcan0 2>/dev/null | grep -q 'UP' && return 0
+  echo "vcan0 is down - bringing it up (needs sudo)..."
+  sudo systemctl restart gamkers-vcan.service
+}
+
+urls() {
+  echo "  Dashboard:  http://localhost:$PORT"
+  ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
+  [ -n "$ip" ] && echo "              http://$ip:$PORT   (from another computer on this LAN)"
+}
+
+status() {
+  echo "${B}Gamkers CAN lab${N}  (mode: $(mode))"
+  if [ "$(mode)" = docker ]; then
+    st=$(dk inspect -f '{{.State.Status}}{{if and .State.Running .State.Health}} {{.State.Health.Status}}{{end}}' $CT 2>/dev/null || echo "not created")
+    rp=$(dk inspect -f '{{.HostConfig.RestartPolicy.Name}}' $CT 2>/dev/null)
+    c=$R; case "$st" in running\ healthy*) c=$G ;; running*) c=$Y ;; esac
+    printf "  container   %s%-16s%s autostart: %s\n" "$c" "$st" "$N" "${rp:-?}"
+    if dk exec $CT ip link show vcan0 2>/dev/null | grep -q UP; then echo "  vcan0       ${G}up${N} (inside the container)"; else echo "  vcan0       ${R}down${N}"; fi
+    if pgrep -x icsim >/dev/null; then echo "  icsim       ${G}running${N}"; else echo "  icsim       ${Y}not running${N} (needs the desktop on display :0)"; fi
+  else
+    if ip link show vcan0 2>/dev/null | grep -q 'UP'; then echo "  vcan0       ${G}up${N}"; else echo "  vcan0       ${R}down${N}"; fi
+    for u in "${UNITS[@]}"; do
+      n=${u#gamkers-}; n=${n%.service}
+      st=$(sc is-active "$u"); en=$(sc is-enabled "$u" 2>/dev/null)
+      c=$R; [ "$st" = active ] && c=$G; [ "$st" = activating ] && c=$Y
+      printf "  %-11s %s%-10s%s autostart: %s\n" "$n" "$c" "$st" "$N" "$en"
+    done
+    if pgrep -x controls >/dev/null; then echo "  ${Y}warning:${N} ICSim 'controls' is running and will fight the dashboard (pkill -x controls)"; fi
+  fi
+  urls
+}
+
+to_docker() {
+  echo "Switching to Docker mode..."
+  sc disable --now "${UNITS[@]}" 2>/dev/null
+  sudo modprobe vcan
+  dc up -d --build || { echo "${R}docker compose failed${N}"; exit 1; }
+  set_mode docker
+  sleep 5; status
+}
+
+to_native() {
+  echo "Switching to native (systemd) mode..."
+  dc down 2>/dev/null
+  set_mode native
+  ensure_vcan
+  sc enable --now "${UNITS[@]}"
+  sleep 2; status
+}
+
+D=$([ "$(mode)" = docker ] && echo 1)
+case "${1:-status}" in
+  start)
+    if [ -n "$D" ]; then sudo modprobe vcan; dc up -d; else ensure_vcan; sc start "${UNITS[@]}"; fi
+    sleep 2; status ;;
+  stop)
+    if [ -n "$D" ]; then dc stop; else sc stop "${UNITS[@]}"; fi
+    status ;;
+  restart)
+    if [ -n "$D" ]; then dc restart; else ensure_vcan; sc restart "${UNITS[@]}"; fi
+    sleep 2; status ;;
+  status) status ;;
+  logs)
+    if [ -n "$D" ]; then dk logs -n 100 -f $CT
+    else case "${2:-dashboard}" in
+      icsim) journalctl --user -u gamkers-icsim.service -n 100 -f ;;
+      *)     journalctl --user -u gamkers-dashboard.service -n 100 -f ;;
+    esac; fi ;;
+  open)
+    DISPLAY=${DISPLAY:-:0} xdg-open "http://localhost:$PORT" >/dev/null 2>&1 &
+    echo "Opening the dashboard on the Pi display..." ;;
+  autostart)
+    case "${2:-}" in
+      on)  if [ -n "$D" ]; then dk update --restart unless-stopped $CT >/dev/null; else sc enable "${UNITS[@]}"; fi
+           echo "Lab will start automatically at boot." ;;
+      off) if [ -n "$D" ]; then dk update --restart no $CT >/dev/null; else sc disable "${UNITS[@]}"; fi
+           echo "Autostart disabled." ;;
+      *)   echo "usage: lab autostart on|off"; exit 1 ;;
+    esac ;;
+  docker) to_docker ;;
+  native) to_native ;;
+  rebuild)
+    [ -n "$D" ] || { echo "Only in Docker mode (lab docker)."; exit 1; }
+    dc up -d --build; sleep 5; status ;;
+  shell)
+    # In Docker mode vcan0 lives inside the container: run candump/cansend/cansniffer here.
+    if [ -n "$D" ]; then dk exec -it -u lab -w /home/lab $CT bash; else echo "Native mode: use can-utils directly on vcan0."; fi ;;
+  *)
+    echo "usage: lab {start|stop|restart|status|logs [dashboard|icsim]|open|autostart on|off|docker|native|rebuild|shell}"; exit 1 ;;
+esac

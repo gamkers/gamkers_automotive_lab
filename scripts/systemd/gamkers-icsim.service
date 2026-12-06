@@ -1,0 +1,18 @@
+[Unit]
+Description=Gamkers ICSim instrument cluster on the Pi display
+After=gamkers-dashboard.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/gamkers-lab/tools/ICSim
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+# Wait for vcan0 and for the desktop (X server) to come up after auto-login.
+ExecStartPre=/bin/sh -c 'for i in $$(seq 120); do ip link show vcan0 >/dev/null 2>&1 && [ -S /tmp/.X11-unix/X0 ] && exit 0; sleep 1; done; exit 1'
+ExecStart=%h/gamkers-lab/tools/ICSim/icsim vcan0
+# Until the desktop has logged in, ICSim cannot open the display; keep retrying.
+Restart=always
+RestartSec=4
+
+[Install]
+WantedBy=default.target

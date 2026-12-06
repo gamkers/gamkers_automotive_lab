@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamkers · Automotive Security Lab</title>
+<style>
+:root{--bg:#0b100e;--panel:#121915;--panel2:#18201c;--line:#202b25;--line2:#2c3a33;--fg:#e4ece7;--mut:#8a9a91;--dim:#5a6b62;
+--acc:#2ecc71;--acc-rgb:46,204,113;--acc-bg:rgba(46,204,113,.12);--on-acc:#05170d;--g:#2ecc71;--c:#2ecc71;--m:#f85149;--a:#d29922;--red:#f85149;
+--trk:#202b25;--tk:#36463e;--hub:#0b100e;--input:#0b100e;--row:#1a231e;--shadow:0 1px 2px rgba(0,0,0,.3);
+--sans:Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
+--mono:"JetBrains Mono","SFMono-Regular","Cascadia Code",ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace}
+[data-theme=light]{--bg:#f5f6f8;--panel:#ffffff;--panel2:#f8f9fb;--line:#e3e6eb;--line2:#d0d5dd;--fg:#1d2330;--mut:#5f6b7a;--dim:#98a2b3;
+--acc:#15803d;--acc-rgb:21,128,61;--acc-bg:rgba(21,128,61,.09);--on-acc:#ffffff;--g:#15803d;--c:#15803d;--m:#cf222e;--a:#b7791f;--red:#cf222e;
+--trk:#e3e6eb;--tk:#c3c9d2;--hub:#ffffff;--input:#ffffff;--row:#f3f5f8;--shadow:0 1px 3px rgba(16,24,40,.06)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100vh;color:var(--fg);font-family:var(--sans);font-size:14px;background:var(--bg);-webkit-font-smoothing:antialiased}
+::selection{background:var(--acc);color:var(--on-acc)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+*{scrollbar-color:var(--line2) transparent;scrollbar-width:thin}
+.mono,code,pre,kbd,table,.console,.chip,input[type=text]{font-family:var(--mono)}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;padding:0 24px;height:60px;
+ background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.logo .mk{width:30px;height:30px;border-radius:7px;background:var(--acc);display:grid;place-items:center;color:var(--on-acc);font-weight:700;font-size:.95rem}
+.logo b{display:block;font-size:.95rem;font-weight:650;letter-spacing:-.01em}
+.logo small{display:block;font-size:.72rem;color:var(--mut);font-weight:500}
+nav{display:flex;gap:2px;align-self:stretch;margin-left:12px}
+nav button{background:none;border:none;border-bottom:2px solid transparent;color:var(--mut);padding:0 14px;cursor:pointer;
+ font:500 .86rem var(--sans);transition:color .12s}
+nav button:hover{color:var(--fg)}
+nav button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.sp{flex:1}
+.hstat{display:flex;flex-direction:column;align-items:flex-end;font-size:.68rem;color:var(--mut)}
+.hstat b{font-size:.88rem;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.badge{display:none;align-items:center;gap:6px;padding:3px 10px;font-size:.72rem;font-weight:600;border-radius:999px}
+.badge.show{display:flex}.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.rec{color:var(--red);background:rgba(248,81,73,.12)}.badge.rec::before{animation:blink 1.2s ease infinite}
+.badge.rep{color:var(--a);background:rgba(210,153,34,.14)}
+.badge.ids{color:var(--m);background:rgba(248,81,73,.12)}
+@keyframes blink{50%{opacity:.25}}
+.link{display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:500;color:var(--mut)}
+.link::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.link.on::before{background:var(--g);box-shadow:0 0 0 3px var(--acc-bg)}.link.off::before{background:var(--red)}
+.fxbtn{background:none;border:1px solid var(--line2);color:var(--mut);font:500 .76rem var(--sans);padding:6px 10px;cursor:pointer;border-radius:6px}
+.fxbtn:hover{color:var(--fg);border-color:var(--mut)}
+
+/* ---------- layout ---------- */
+main{padding:24px;max-width:1600px;margin:auto}
+.tab{display:none}.tab.on{display:block}
+.g{display:grid;gap:16px}
+.g3{grid-template-columns:1.25fr .8fr 1fr}.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.gmon{grid-template-columns:1.65fr 1fr}.gveh2{grid-template-columns:.9fr 1.6fr}
+@media(max-width:1250px){.g3,.g4{grid-template-columns:1fr 1fr}.gmon,.gveh2,.g2{grid-template-columns:1fr}}
+@media(max-width:760px){.g3,.g4{grid-template-columns:1fr}}
+.mt{margin-top:16px}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow)}
+.card h2{font-size:.86rem;color:var(--fg);margin:0 0 14px;font-weight:600;display:flex;gap:8px;align-items:center}
+.card h2 .r{margin-left:auto;color:var(--mut);font-weight:500;font-size:.74rem}
+.mut{color:var(--mut)}.hint{font-size:.8rem;color:var(--mut);line-height:1.55}
+.glow{}
+
+/* ---------- buttons / inputs ---------- */
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1;min-width:78px;position:relative;background:var(--panel2);border:1px solid var(--line2);color:var(--fg);border-radius:7px;
+ padding:10px 10px;cursor:pointer;font:500 .82rem var(--sans);transition:background .12s,border-color .12s;user-select:none;touch-action:none}
+.btn:hover{border-color:var(--mut);background:var(--row)}
+.btn.on{background:var(--acc-bg);border-color:var(--acc);color:var(--acc)}
+.btn.sm{flex:none;padding:6px 11px;min-width:0;font-size:.78rem}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger:hover,.btn.danger.on{border-color:var(--m);color:var(--m)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn small{display:block;font-weight:400;font-size:.7rem;color:var(--mut);margin-top:3px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+input[type=text],select{background:var(--input);border:1px solid var(--line2);color:var(--fg);padding:8px 11px;font-size:.82rem;outline:none;border-radius:7px}
+select{font-family:var(--sans)}
+input[type=text]:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+input::placeholder{color:var(--dim)}
+kbd{border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:.66rem;color:var(--mut);background:var(--panel)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.82rem;padding:7px 0}
+.sw>span{position:relative;display:block;width:36px;height:20px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;z-index:1}
+.tg{display:block;width:36px;height:20px;border-radius:999px;background:var(--line2);transition:.15s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw input:checked+.tg{background:var(--acc)}
+.sw input:checked+.tg::after{left:19px}
+.sw input:disabled+.tg{opacity:.4}
+
+/* ---------- gauge / car widgets ---------- */
+.gauge{width:100%;display:block;margin:auto}
+.gauge .ring{fill:none;stroke:var(--line)}
+.gauge .trk{fill:none;stroke:var(--trk);stroke-linecap:round}
+.gauge .prg{stroke:var(--acc);stroke-linecap:round}
+.gauge .tk{stroke:var(--tk)}.gauge .tk.M{stroke:var(--mut)}
+.gauge .lb{fill:var(--mut);font:500 14px var(--sans);text-anchor:middle}
+.gauge .val{fill:var(--fg);font:600 58px var(--sans);text-anchor:middle;font-variant-numeric:tabular-nums}
+.gauge .unit{fill:var(--mut);font:500 13px var(--sans);text-anchor:middle;letter-spacing:2px}
+.gauge .ndl{stroke:var(--m);stroke-width:3.5;stroke-linecap:round}
+.gauge .hub{fill:var(--hub);stroke:var(--m);stroke-width:3}
+.sigs{display:flex;justify-content:space-between;align-items:center;margin:-6px 22px 0}
+.arrow{width:44px;height:32px;fill:var(--line);transition:fill .08s}
+.arrow.on{fill:var(--g);animation:blink .7s steps(1) infinite}
+.mini .sigs{margin:-4px 6px 0}.mini .arrow{width:28px;height:20px}
+.car{width:100%;display:block;margin:auto}
+.car .body{fill:var(--panel2);stroke:var(--mut);stroke-width:1.8}
+.car .ln{fill:none;stroke:var(--tk);stroke-width:1.2}
+.car .glass{fill:var(--acc-bg);stroke:var(--tk);stroke-width:1.3}
+.car .whl{fill:var(--line2);stroke:none}
+.car .door{fill:var(--line2);stroke:var(--panel);stroke-width:2;transition:fill .2s}
+.car.ia .door{cursor:pointer}.car.ia .door:hover{stroke:var(--acc)}
+.car .door.lk{fill:var(--g)}
+.car .door.ul{fill:var(--a)}
+.car .lamp{fill:var(--line2)}.car .lamp.on{fill:var(--a);animation:blink .7s steps(1) infinite}
+.car .head{fill:var(--tk)}
+.car .lbl{fill:var(--mut);font:600 10px var(--sans);text-anchor:middle}
+.legend{display:flex;gap:16px;justify-content:center;font-size:.74rem;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.stale{color:var(--a);text-align:center;font-size:.76rem;min-height:1rem;margin-top:4px}
+.mini .gauge{max-width:240px}.mini .car{max-width:150px}
+.mini2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;align-items:center}
+
+/* ---------- vehicle controls ---------- */
+.pedal{padding:22px 10px;font-size:.9rem;font-weight:600;overflow:hidden}
+.pedal .pf{position:absolute;left:0;bottom:0;width:100%;height:0;background:rgba(63,185,80,.22);transition:height .08s;pointer-events:none}
+.pedal.brk .pf{background:rgba(248,81,73,.22)}
+.pedal.down{border-color:var(--g)}.pedal.brk.down{border-color:var(--m)}
+.pedal span{position:relative}
+.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:900px){.hud{grid-template-columns:repeat(2,1fr)}}
+.tile{padding:14px 18px;display:flex;flex-direction:column-reverse;gap:4px}
+.tile b{display:block;font-size:1.6rem;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tile span{font-size:.76rem;color:var(--mut);font-weight:500}
+.tile.warn{border-color:rgba(248,81,73,.5)}.tile.warn b{color:var(--m)}
+
+/* gamepad */
+.pad{display:grid;gap:10px}
+.padname{font-size:.82rem;color:var(--fg);word-break:break-all}
+.bar{height:8px;border-radius:999px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--g);border-radius:999px}
+.bar.b i{background:var(--m)}
+.barrow{display:grid;grid-template-columns:70px 1fr 40px;gap:10px;align-items:center;font-size:.76rem;color:var(--mut)}
+.pbtns{display:flex;flex-wrap:wrap;gap:5px}
+.pbtns span{font-size:.68rem;padding:3px 7px;border:1px solid var(--line2);border-radius:5px;color:var(--mut)}
+.pbtns span.on{border-color:var(--acc);color:var(--acc);background:var(--acc-bg)}
+.map{font-size:.78rem;color:var(--mut);line-height:1.8;columns:2;column-gap:18px}
+.map b{color:var(--fg);font-weight:600}
+
+/* console */
+.console{background:var(--bg);border:1px solid var(--line);border-radius:8px;height:270px;overflow:auto;padding:10px 12px;font-size:.76rem;line-height:1.7}
+.console.sm{height:170px}
+.ev{white-space:pre-wrap;word-break:break-word}.ev .ts{color:var(--dim)}
+.ev .lv{font-weight:600;margin:0 8px}.ev.info .lv{color:var(--acc)}.ev.ok .lv{color:var(--g)}.ev.warn .lv{color:var(--a)}
+.ev.alert{color:var(--m)}.ev.alert .lv{color:var(--m)}
+.ev .cid{color:var(--acc);margin-left:8px}
+.prompt{display:none}
+
+/* ---------- monitor ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.scroll{max-height:58vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{position:sticky;top:0;background:var(--panel);color:var(--mut);font:600 .72rem var(--sans);text-align:left;padding:8px;z-index:1;border-bottom:1px solid var(--line2)}
+td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover td{background:var(--row)}
+tr.mute{display:none}tr.quiet td{opacity:.45}
+tr.al td{background:rgba(248,81,73,.08)}tr.al td.id{color:var(--m)}
+.by{display:inline-block;min-width:3.1ch;text-align:center;padding:1px 3px;margin-right:2px;border-radius:3px;color:var(--fg)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line2);margin-right:8px}
+.dot.live{background:var(--g)}
+.lab{color:var(--acc);font-family:var(--sans);font-weight:500}.unk{color:var(--dim);font-family:var(--sans)}
+.x{cursor:pointer;color:var(--dim)}.x:hover{color:var(--m)}
+canvas.spark{width:100%;height:64px;display:block}
+
+/* ---------- capture / replay ---------- */
+.recbtn{padding:16px 10px;font-size:.92rem;font-weight:600}
+.recbtn.on{border-color:var(--red);color:var(--red);background:rgba(248,81,73,.1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto;padding:2px}
+.chip{font-size:.74rem;padding:4px 9px;border:1px solid var(--line2);border-radius:999px;background:none;color:var(--mut);cursor:pointer}
+.chip small{color:var(--dim);margin-left:4px}
+.chip.on{border-color:var(--acc);color:var(--acc);background:var(--acc-bg)}
+.chip.known{font-weight:600}
+.prog{height:8px;border-radius:999px;background:var(--line);position:relative;overflow:hidden}
+.prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--a);border-radius:999px;transition:width .15s}
+.prog.g i{background:var(--acc)}
+tr.sel td{background:var(--acc-bg)}tr.sel td:first-child{color:var(--acc);font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.8rem}.kv span{color:var(--mut)}.kv b{font-weight:600;font-variant-numeric:tabular-nums}
+.empty{color:var(--dim);text-align:center;padding:26px 0;font-size:.82rem;font-family:var(--sans)}
+
+/* ---------- missions ---------- */
+.mis{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.mis label.card{display:flex;gap:14px;cursor:pointer;box-shadow:none;background:var(--panel2)}
+.mis label.card:hover{border-color:var(--line2)}
+.mis input{accent-color:var(--acc);width:18px;height:18px;margin-top:2px;flex:none}
+.mis h3{margin:0 0 6px;font-size:.92rem;font-weight:600;color:var(--fg)}.mis p{margin:0 0 8px;color:var(--mut);font-size:.82rem;line-height:1.6}
+.mis label.card.done{border-color:rgba(63,185,80,.45)}
+.tag{font-size:.66rem;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--acc);background:var(--acc-bg);margin-left:8px;vertical-align:2px}
+.tag.i{color:var(--a);background:rgba(210,153,34,.14)}.tag.a{color:var(--m);background:rgba(248,81,73,.12)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0 0;overflow:auto;font-size:.76rem;color:var(--fg)}
+code{color:var(--acc);font-size:.8rem}
+.pbar{height:6px;border-radius:999px;background:var(--line);margin:12px 0 18px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--g);transition:.3s}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;right:20px;top:72px;z-index:80;display:grid;gap:8px;width:340px}
+.toast{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--m);border-radius:8px;color:var(--fg);padding:10px 14px;font-size:.8rem;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:fade .2s}
+.toast b{color:var(--m);display:block;font-size:.74rem;margin-bottom:2px}
+.toast.ok{border-left-color:var(--g)}.toast.ok b{color:var(--g)}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
+
+/* ================= futuristic layer ================= */
+:root{--holo:#34e889}
+[data-accent=cyan]{--acc:#22d3ee;--acc-rgb:34,211,238;--acc-bg:rgba(34,211,238,.12);--on-acc:#031a20;--c:#22d3ee;--holo:#3fe0ff}
+[data-accent=blue]{--acc:#4f8cff;--acc-rgb:79,140,255;--acc-bg:rgba(79,140,255,.13);--on-acc:#ffffff;--c:#4f8cff;--holo:#5b9dff}
+[data-theme=light][data-accent=cyan]{--acc:#0e7490;--acc-rgb:14,116,144;--acc-bg:rgba(14,116,144,.09);--on-acc:#fff;--c:#0e7490}
+[data-theme=light][data-accent=blue]{--acc:#2563eb;--acc-rgb:37,99,235;--acc-bg:rgba(37,99,235,.08);--on-acc:#fff;--c:#2563eb}
+:root:not([data-theme=light]) body{background:
+ radial-gradient(1100px 520px at 50% -180px,rgba(var(--acc-rgb),.12),transparent 70%),
+ linear-gradient(rgba(var(--acc-rgb),.028) 1px,transparent 1px) 0 0/48px 48px,
+ linear-gradient(90deg,rgba(var(--acc-rgb),.028) 1px,transparent 1px) 0 0/48px 48px,var(--bg);background-attachment:fixed}
+:root:not([data-theme=light]) header{background:rgba(10,15,13,.72);backdrop-filter:blur(14px);border-bottom-color:rgba(var(--acc-rgb),.16)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--acc-rgb),.7),transparent)}
+.logo .mk{box-shadow:0 0 18px rgba(var(--acc-rgb),.45)}
+.logo b{letter-spacing:.14em;text-transform:uppercase;font-size:.88rem}
+.logo small{letter-spacing:.16em;text-transform:uppercase;font-size:.62rem}
+nav button{text-transform:uppercase;letter-spacing:.12em;font-size:.74rem;font-weight:600}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc);text-shadow:0 0 12px rgba(var(--acc-rgb),.55)}
+.hstat{letter-spacing:.12em;text-transform:uppercase;font-size:.6rem}
+.hstat b{text-transform:none;letter-spacing:.02em}
+:root:not([data-theme=light]) .card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 40%),rgba(16,23,20,.78);
+ border-color:rgba(var(--acc-rgb),.13);backdrop-filter:blur(6px)}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;opacity:.75}
+.card::before{top:-1px;left:-1px;border-top:2px solid var(--acc);border-left:2px solid var(--acc);border-top-left-radius:10px}
+.card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--acc);border-right:2px solid var(--acc);border-bottom-right-radius:10px}
+.card h2{text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;color:var(--fg)}
+.card h2::before{content:"";width:6px;height:6px;border-radius:1px;background:var(--acc);box-shadow:0 0 8px var(--acc);flex:none}
+.card h2 .r{text-transform:none;letter-spacing:.02em}
+.tile b{font-weight:300;font-size:2rem;letter-spacing:-.01em}
+.tile span{text-transform:uppercase;letter-spacing:.14em;font-size:.64rem}
+.tile::before{width:22px;height:2px;border:none;background:var(--acc);border-radius:0;top:-1px;left:18px;box-shadow:0 0 8px var(--acc)}
+.tile::after{display:none}
+.gauge .prg{filter:drop-shadow(0 0 6px rgba(var(--acc-rgb),.7))}
+.gauge .val{font-weight:300}
+.btn.on{box-shadow:0 0 14px rgba(var(--acc-rgb),.22)}
+.btn.primary{box-shadow:0 0 18px rgba(var(--acc-rgb),.35)}
+.sw input:checked+.tg{box-shadow:0 0 10px rgba(var(--acc-rgb),.45)}
+.dot.live{box-shadow:0 0 6px var(--g)}
+/* accent picker */
+.accp{display:flex;gap:6px;align-items:center}
+.accp button{width:16px;height:16px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;outline:none}
+.accp button.on{border-color:var(--fg)}
+/* 3D car viewport (always dark, like a hologram bay) */
+.g3{grid-template-columns:1fr 1.7fr 1fr}
+.mini2{grid-template-columns:1fr 1.3fr}
+.c3{position:relative;height:540px;border-radius:8px;overflow:hidden;
+ background:radial-gradient(ellipse 70% 55% at 50% 64%,rgba(var(--acc-rgb),.13),transparent 70%),linear-gradient(180deg,#050a08,#020504);
+ border:1px solid rgba(var(--acc-rgb),.14)}
+.c3 canvas{width:100%!important;height:100%!important;display:block;cursor:grab}
+.c3-mini{height:230px}
+.c3-hud{position:absolute;font-size:.62rem;color:#8aa196;letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+.c3-hud b{display:block;font-size:1.7rem;color:#eafff3;font-weight:300;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.c3-hud i{font-style:normal;color:#6f8379;letter-spacing:.1em}
+.c3-hud b.warn{color:#ffb020;font-size:1rem;font-weight:500;margin-top:4px}.c3-hud b.ok{color:#34e889;font-size:1rem;font-weight:500;margin-top:4px}
+.c3 .tl{top:14px;left:16px}.c3 .tr{top:14px;right:16px;text-align:right}.c3 .bl{bottom:14px;left:16px;display:flex;gap:12px;align-items:center}
+.c3-mini .tr{top:8px;right:10px}.c3-mini .c3-hud b{font-size:.74rem!important;margin:0}
+.c3-sig{font-size:1.2rem;color:#22302a;letter-spacing:0}.c3-sig.on{color:#ffa21a;text-shadow:0 0 10px #ffa21a}
+.c3-brk{padding:2px 8px;border:1px solid #3a2228;border-radius:4px;color:#5a3a40;font-size:.6rem}.c3-brk.on{color:#ff3040;border-color:#ff3040;box-shadow:0 0 10px rgba(255,48,64,.5)}
+.c3-hint{position:absolute;bottom:14px;right:16px;font-size:.66rem;color:#5f746a;pointer-events:none}
+.c3-lbl{position:absolute;left:0;top:0;font:600 .6rem var(--mono);color:#34e889;background:rgba(3,9,6,.72);border:1px solid rgba(52,232,137,.45);
+ padding:1px 6px;border-radius:3px;pointer-events:none;white-space:nowrap;transition:opacity .2s}
+.c3-lbl.ul{color:#ffb020;border-color:rgba(255,176,32,.55)}
+</style></head><body>
+<div id="toasts"></div>
+<header>
+  <div class="logo"><span class="mk">G</span><div><b>Gamkers</b><small>Automotive Security Lab</small></div></div>
+  <nav id="nav">
+    <button data-t="veh">Vehicle</button>
+    <button data-t="mon">CAN Monitor</button>
+    <button data-t="cap">Capture &amp; Replay</button>
+    <button data-t="mis">Missions</button>
+  </nav>
+  <div class="sp"></div>
+  <span class="badge rec" id="bRec">REC</span>
+  <span class="badge rep" id="bRep">REPLAY</span>
+  <span class="badge ids" id="bIds">IDS ALERT</span>
+  <div class="hstat">Frames/s<b id="hFps">0</b></div>
+  <div class="hstat">Total<b id="hTot">0</b></div>
+  <div class="hstat">Bus<b id="hChan">-</b></div>
+  <div class="hstat">Time<b id="hClk">--:--:--</b></div>
+  <span class="link off" id="hLink">Offline</span>
+  <div class="accp" id="accPick" title="Accent colour"><button data-acc="green" style="background:#2ecc71"></button><button data-acc="cyan" style="background:#22d3ee"></button><button data-acc="blue" style="background:#4f8cff"></button></div>
+  <button class="fxbtn" id="fxBtn" title="Switch light / dark theme">Light</button>
+</header>
+<main>
+
+<!-- ======================= VEHICLE ======================= -->
+<section id="veh" class="tab">
+  <div class="hud">
+    <div class="card tile"><b id="tSpd">0</b><span>Speed km/h</span></div>
+    <div class="card tile"><b id="tFps">0</b><span>Frames / sec</span></div>
+    <div class="card tile"><b id="tIds">0</b><span>Arbitration IDs</span></div>
+    <div class="card tile" id="tAlW"><b id="tAl">0</b><span>IDS alerts</span></div>
+    <div class="card tile"><b id="tUp">0:00</b><span>Session</span></div>
+  </div>
+  <div class="g g3">
+    <div class="card"><h2>Instrument cluster <span class="r">Decoded from CAN</span></h2>
+      <div data-w="cluster"></div></div>
+    <div class="card"><h2>Body · doors &amp; lamps</h2>
+      <div data-w="body" data-ia="1"></div>
+      <div class="legend"><span><i style="background:var(--g)"></i>Locked</span><span><i style="background:var(--a)"></i>Unlocked</span></div></div>
+    <div class="card" id="ctl"><h2>Vehicle controls <span class="r" id="ctlState">Transmitting</span></h2>
+      <div class="row">
+        <button class="btn pedal" id="bThr"><i class="pf"></i><span>&#9650; Throttle<small>hold &middot; <kbd>&uarr;</kbd> &middot; R2</small></span></button>
+        <button class="btn pedal brk" id="bBrk"><i class="pf"></i><span>&#9660; Brake<small>hold &middot; <kbd>&darr;</kbd> &middot; L2</small></span></button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="bL">&#9664; Left<small><kbd>&larr;</kbd></small></button>
+        <button class="btn" id="bH">&#9888; Hazard<small><kbd>H</kbd></small></button>
+        <button class="btn" id="bR">Right &#9654;<small><kbd>&rarr;</kbd></small></button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" data-door="0">D1 FL<small><kbd>1</kbd></small></button>
+        <button class="btn sm" data-door="1">D2 FR<small><kbd>2</kbd></small></button>
+        <button class="btn sm" data-door="2">D3 RL<small><kbd>3</kbd></small></button>
+        <button class="btn sm" data-door="3">D4 RR<small><kbd>4</kbd></small></button>
+        <button class="btn sm" id="bLock">Lock<small><kbd>L</kbd></small></button>
+        <button class="btn sm" id="bUnlock">Unlock<small><kbd>U</kbd></small></button>
+      </div>
+      <div style="margin-top:10px">
+        <label class="sw">Background bus traffic (noise)<span><input type="checkbox" id="swNoise"><i class="tg"></i></span></label>
+        <label class="sw">Controller transmit (off = spoof freely)<span><input type="checkbox" id="swTx"><i class="tg"></i></span></label>
+        <label class="sw">Reveal decode hints<span><input type="checkbox" class="swHints"><i class="tg"></i></span></label>
+      </div>
+      <div class="hint hintBox" style="display:none"></div>
+      <div class="hint" id="ctlOff" style="display:none;color:var(--a)">Controls disabled (dashboard started with CONTROLS=0).</div>
+    </div>
+  </div>
+  <div class="g gveh2 mt">
+    <div class="card"><h2>Gamepad <span class="r" id="padState">Not detected</span></h2>
+      <div class="pad">
+        <div class="padname" id="padName">Connect a controller to the computer running this browser and press any button.</div>
+        <div class="barrow">THROTTLE<div class="bar"><i id="padT"></i></div><span id="padTv">0%</span></div>
+        <div class="barrow">BRAKE<div class="bar b"><i id="padB"></i></div><span id="padBv">0%</span></div>
+        <div class="pbtns" id="padBtns"></div>
+        <div class="map"><b>R2 / stick&uarr;</b> throttle<br><b>L2 / stick&darr;</b> brake<br><b>D-pad &larr; &rarr;</b> signals<br><b>D-pad &uarr;</b> hazard<br><b>D-pad &darr;</b> signals off<br>
+          <b>&#10005; &#9675; &#9633; &#9651;</b> door 1-4<br><b>L1 / R1</b> lock / unlock<br><b>Options</b> noise<br><b>Share</b> REC on/off</div>
+        <div class="hint" id="padHelp"></div>
+      </div></div>
+    <div class="card"><h2>Event console <span class="r">Decoded events + IDS</span></h2>
+      <div class="console" data-console="main"></div></div>
+  </div>
+</section>
+
+<!-- ======================= MONITOR ======================= -->
+<section id="mon" class="tab">
+  <div class="g g4">
+    <div class="card mini"><h2>Instrument cluster</h2><div data-w="cluster"></div></div>
+    <div class="card mini"><h2>Body · doors &amp; lamps</h2><div data-w="body"></div></div>
+    <div class="card"><h2>Bus activity <span class="r" id="mFps">0/s</span></h2><canvas class="spark" data-spark></canvas>
+      <div class="kv" style="margin-top:10px"><span>IDs</span><b id="mIds">0</b><span>Total</span><b id="mTot">0</b><span>Alerts</span><b id="mAl">0</b></div></div>
+    <div class="card"><h2>Events</h2><div class="console sm" data-console="mon"></div></div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="filter" placeholder="filter id (e.g. 244)" style="width:190px">
+    <button class="btn sm" id="bPause">&#10074;&#10074; Pause</button>
+    <button class="btn sm" id="bQuiet">Hide silent</button>
+    <button class="btn sm" id="bUnmute">Unmute all <span id="muteN"></span></button>
+    <button class="btn sm" id="bReset">Reset counters</button>
+    <a class="btn sm" href="/api/log.txt" download="gamkers-last20k.log">&#11015; Last 20k frames</a>
+    <label class="sw" style="padding:0">Hints<span><input type="checkbox" class="swHints"><i class="tg"></i></span></label>
+    <span class="hint">&times; mutes an ID (like cansniffer). Changed bytes are highlighted.</span>
+  </div>
+  <div class="g gmon">
+    <div class="card"><h2>Messages by arbitration ID</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Meaning</th><th>Count</th><th>Hz</th><th>Data</th><th>ASCII</th><th></th></tr></thead>
+      <tbody id="idBody"></tbody></table></div></div>
+    <div class="g" style="align-content:start">
+      <div class="card"><h2>Signal finder</h2>
+        <div class="hint">Records a quiet <b>baseline</b>, then your <b>action</b>, and lists only the bytes that changed.</div>
+        <div class="row" style="margin:10px 0">
+          <button class="btn" id="fBase">&#9312; Baseline<small>4 s &middot; touch nothing</small></button>
+          <button class="btn" id="fAct">&#9313; Action<small>4 s &middot; do ONE thing</small></button>
+        </div>
+        <div id="fStatus" class="hint">Step 1: leave the car alone and press &#9312;.</div>
+        <div class="scroll" style="max-height:24vh;margin-top:8px"><table><thead><tr><th>ID</th><th>Byte</th><th>Before</th><th>During action</th></tr></thead>
+        <tbody id="fBody"></tbody></table></div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" id="fIso">Hide all other IDs</button><button class="btn sm" id="fClr">Clear</button></div>
+      </div>
+      <div class="card"><h2>Live frames</h2>
+        <div class="scroll" style="max-height:32vh"><table><thead><tr><th>Time</th><th>ID</th><th>DLC</th><th>Data</th></tr></thead>
+        <tbody id="recBody"></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= CAPTURE / REPLAY ======================= -->
+<section id="cap" class="tab">
+  <div class="g g2">
+    <div class="g" style="align-content:start">
+      <div class="card"><h2>Capture <span class="r" id="recInfo">Idle</span></h2>
+        <div class="row">
+          <input type="text" id="recName" placeholder="name (e.g. drive-01)" style="flex:1">
+          <input type="text" id="recIds" placeholder="only IDs (optional): 244,188" style="flex:1">
+        </div>
+        <button class="btn recbtn" id="recBtn" style="width:100%;margin-top:10px">&#9679; Start recording</button>
+        <div class="hint" style="margin-top:8px">Tip: record a short drive (accelerate, signal, unlock a door), stop, then replay it on the right. Gamepad <b>Share</b> also toggles REC.</div>
+      </div>
+      <div class="card"><h2>Recordings library <span class="r" id="libN">0</span></h2>
+        <div class="scroll" style="max-height:46vh"><table><thead><tr><th>Name</th><th>Length</th><th>Frames</th><th>IDs</th><th>Created</th><th></th></tr></thead>
+        <tbody id="libBody"></tbody></table><div class="empty" id="libEmpty">No recordings yet - capture one above.</div></div>
+        <div class="row" style="margin-top:10px">
+          <label class="btn sm" style="cursor:pointer">&#11014; Import candump -L log<input type="file" id="upFile" accept=".log,.txt" hidden></label>
+          <button class="btn sm" id="libRefresh">Refresh</button>
+        </div>
+      </div>
+    </div>
+    <div class="g" style="align-content:start">
+      <div class="card"><h2>Replay console <span class="r" id="repName">no recording selected</span></h2>
+        <div class="hint" style="margin-bottom:8px">Choose which arbitration IDs to inject. Replaying only the IDs you decoded is a classic <b>targeted replay attack</b>.</div>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn sm" id="selAll">All</button><button class="btn sm" id="selNone">None</button><button class="btn sm" id="selInv">Invert</button>
+          <span class="hint" id="selN" style="align-self:center"></span>
+        </div>
+        <div class="chips" id="chips"><span class="empty">Select a recording in the library.</span></div>
+        <div class="row" style="margin-top:12px;align-items:center">
+          <span class="hint">Speed</span>
+          <select id="repSpeed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+          <label class="sw" style="flex:1;padding:0 0 0 12px">Loop<span><input type="checkbox" id="repLoop"><i class="tg"></i></span></label>
+        </div>
+        <label class="sw">Pause vehicle controller during replay<span><input type="checkbox" id="repPause" checked><i class="tg"></i></span></label>
+        <div class="hint" style="margin:-2px 0 8px">Turn this off to see the real ECU and your replay <b>fight</b> - the IDS will flag it.</div>
+        <div class="row"><button class="btn primary" id="repPlay">&#9654; Replay</button><button class="btn danger" id="repStop" disabled>&#9632; Stop</button></div>
+        <div class="prog" style="margin-top:12px"><i id="repProg"></i></div>
+        <div class="kv" style="margin-top:8px"><span>Status</span><b id="repSt">idle</b><span>Frames sent</span><b id="repSent">0</b></div>
+      </div>
+      <div class="card"><h2>Live view <span class="r">Watch the replay take effect</span></h2>
+        <div class="mini2 mini"><div data-w="cluster"></div><div data-w="body"></div></div></div>
+      <div class="card"><h2>Events</h2><div class="console sm" data-console="cap"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MISSIONS ======================= -->
+<section id="mis" class="tab">
+  <div class="card"><h2>Training missions <span class="r" id="misN">0 / 0</span></h2>
+    <div class="hint">Use the real Linux tools over <code>ssh</code> plus this dashboard. Progress is saved in this browser.</div>
+    <div class="pbar"><i id="misBar"></i></div>
+    <div class="mis" id="misList"></div></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+let S=null, ws=null, paused=false, hideQuiet=false, unit=localStorage.unit||'kph', firstMsg=true;
+let hints=localStorage.hints==='1';
+const muted=new Set(JSON.parse(localStorage.muted||'[]'));
+const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===================== boot + chrome ===================== */
+let ACC_RGB='46,204,113';
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.theme=t;ACC_RGB=getComputedStyle(document.documentElement).getPropertyValue('--acc-rgb').trim()||ACC_RGB;$('fxBtn').textContent=t==='light'?'Dark':'Light';$$('[data-spark]').forEach(c=>window.drawSpark&&drawSpark(c));}
+function setAccent(a){document.documentElement.dataset.accent=a;localStorage.accent=a;ACC_RGB=getComputedStyle(document.documentElement).getPropertyValue('--acc-rgb').trim()||ACC_RGB;$$('#accPick button').forEach(b=>b.classList.toggle('on',b.dataset.acc===a));$$('[data-spark]').forEach(c=>window.drawSpark&&drawSpark(c));}
+$$('#accPick button').forEach(b=>b.onclick=()=>setAccent(b.dataset.acc));
+setAccent(localStorage.accent||'green');
+$('fxBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+setTheme(localStorage.theme||'dark');
+setInterval(()=>$('hClk').textContent=new Date().toTimeString().slice(0,8),1000);
+function showTab(t){
+  if(!$(t))t='veh';
+  $$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  $$('.tab').forEach(x=>x.classList.toggle('on',x.id===t));
+  history.replaceState(null,'','#'+t);
+  if(t==='cap')loadLib();
+}
+$$('#nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+showTab(location.hash.slice(1)||'veh');
+function toast(title,msg,ok){
+  const d=document.createElement('div');d.className='toast'+(ok?' ok':'');d.innerHTML=`<b>${esc(title)}</b>${esc(msg)}`;
+  $('toasts').append(d);setTimeout(()=>d.remove(),5000);
+  while($('toasts').children.length>4)$('toasts').firstChild.remove();
+}
+
+/* ===================== widgets ===================== */
+let UID=0; const GAUGES=[], CARS=[];
+const MAXV=240,A0=135,SW=270,CX=200,CY=200,R=160;
+const rad=d=>d*Math.PI/180, pt=(a,r)=>[CX+r*Math.cos(rad(a)),CY+r*Math.sin(rad(a))];
+function Gauge(host){
+  const u='g'+(UID++), mini=host.closest('.mini');
+  const [x0,y0]=pt(A0,R),[x1,y1]=pt(A0+SW,R), arc=`M${x0} ${y0}A${R} ${R} 0 1 1 ${x1} ${y1}`;
+  let h=`<svg class="gauge" viewBox="0 0 400 ${mini?350:372}"><defs>
+    </defs>
+    <circle class="ring" cx="${CX}" cy="${CY}" r="190"/>
+    <path class="trk" d="${arc}" stroke-width="12"/>
+    <path class="prg" d="${arc}" fill="none" stroke-width="12" pathLength="1000" stroke-dasharray="0 1000"/>`;
+  for(let v=0;v<=MAXV;v+=10){
+    const a=A0+SW*v/MAXV,M=v%20===0,[ax,ay]=pt(a,R-14),[bx,by]=pt(a,R-(M?32:24));
+    h+=`<line class="tk${M?' M':''}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke-width="${M?2.5:1.3}"/>`;
+    if(M&&v%40===0){const [tx,ty]=pt(a,R-52);h+=`<text class="lb" x="${tx}" y="${ty+5}">${v}</text>`;}
+  }
+  h+=`<line class="ndl" x1="${CX-18}" y1="${CY}" x2="${CX+R-26}" y2="${CY}"/>
+    <circle class="hub" cx="${CX}" cy="${CY}" r="13"/>
+    <text class="val" x="${CX}" y="${CY+74}">0</text><text class="unit" x="${CX}" y="${CY+98}">KM/H</text></svg>
+    <div class="sigs"><svg class="arrow aL" viewBox="0 0 54 40"><path d="M2 20 22 2v12h30v12H22v12z"/></svg>
+    ${mini?'':'<div class="row" data-units style="gap:0"><button class="btn sm" data-u="kph">km/h</button><button class="btn sm" data-u="mph">mph</button></div>'}
+    <svg class="arrow aR" viewBox="0 0 54 40"><path d="M52 20 32 2v12H2v12h30v12z"/></svg></div>${mini?'':'<div class="stale"></div>'}`;
+  host.innerHTML=h;
+  const g={disp:0,tgt:0,ndl:host.querySelector('.ndl'),prg:host.querySelector('.prg'),val:host.querySelector('.val'),unit:host.querySelector('.unit'),
+    aL:host.querySelector('.aL'),aR:host.querySelector('.aR'),stale:host.querySelector('.stale'),init:true};
+  g.set=d=>{g.tgt=d.speed;if(g.init){g.disp=d.speed;g.init=false;}g.aL.classList.toggle('on',d.left);g.aR.classList.toggle('on',d.right);
+    if(g.stale)g.stale.textContent=d.fresh?'':(S&&S.connected?'No speed frames on the bus':'');};
+  g.tick=()=>{g.disp+=(g.tgt-g.disp)*0.2;const f=Math.min(Math.max(g.disp,0)/MAXV,1);
+    g.ndl.setAttribute('transform',`rotate(${A0+SW*f} ${CX} ${CY})`);g.prg.setAttribute('stroke-dasharray',`${f*1000} 1000`);
+    g.val.textContent=Math.round(unit==='mph'?g.disp*0.621371:g.disp);g.unit.textContent=unit==='mph'?'MPH':'KM/H';};
+  host.querySelectorAll('[data-u]').forEach(b=>{b.classList.toggle('on',b.dataset.u===unit);b.onclick=()=>{unit=b.dataset.u;localStorage.unit=unit;
+    $$('[data-u]').forEach(x=>x.classList.toggle('on',x.dataset.u===unit));};});
+  GAUGES.push(g);
+}
+function Car(host){
+  const ia=host.dataset.ia==='1';
+  host.innerHTML=`<svg class="car${ia?' ia':''}" viewBox="0 0 260 450">
+    <rect class="whl" x="58" y="92" width="14" height="46" rx="3"/><rect class="whl" x="188" y="92" width="14" height="46" rx="3"/>
+    <rect class="whl" x="58" y="318" width="14" height="46" rx="3"/><rect class="whl" x="188" y="318" width="14" height="46" rx="3"/>
+    <rect class="body" x="70" y="34" width="120" height="384" rx="52"/>
+    <path class="ln" d="M84 70Q130 52 176 70M92 96 168 96"/>
+    <path class="glass" d="M88 122Q130 100 172 122L163 176H97Z"/>
+    <rect class="ln" x="97" y="186" width="66" height="118" rx="8"/><path class="ln" d="M130 186V304"/>
+    <path class="glass" d="M97 316H163L171 352Q130 368 89 352Z"/>
+    <rect class="head" x="86" y="40" width="22" height="5" rx="2"/><rect class="head" x="152" y="40" width="22" height="5" rx="2"/>
+    <rect class="door" data-n="0" x="55" y="172" width="16" height="66" rx="3"/><rect class="door" data-n="1" x="189" y="172" width="16" height="66" rx="3"/>
+    <rect class="door" data-n="2" x="55" y="248" width="16" height="66" rx="3"/><rect class="door" data-n="3" x="189" y="248" width="16" height="66" rx="3"/>
+    <circle class="lamp L" cx="80" cy="56" r="8"/><circle class="lamp R" cx="180" cy="56" r="8"/>
+    <circle class="lamp L" cx="80" cy="398" r="8"/><circle class="lamp R" cx="180" cy="398" r="8"/>
+    <text class="lbl" x="28" y="209">D1 FL</text><text class="lbl" x="232" y="209">D2 FR</text>
+    <text class="lbl" x="28" y="285">D3 RL</text><text class="lbl" x="232" y="285">D4 RR</text>
+    <text class="lbl" x="130" y="20">&#9650; FRONT</text></svg>`;
+  const doors=[...host.querySelectorAll('.door')], L=[...host.querySelectorAll('.lamp.L')], Rr=[...host.querySelectorAll('.lamp.R')];
+  if(ia)doors.forEach(d=>d.onclick=()=>send({t:'door',n:+d.dataset.n,v:'toggle'}));
+  CARS.push({host,ia,set:d=>{d.doors.forEach((l,i)=>{doors[i].classList.toggle('lk',l);doors[i].classList.toggle('ul',!l);});
+    L.forEach(e=>e.classList.toggle('on',d.left));Rr.forEach(e=>e.classList.toggle('on',d.right));}});
+}
+$$('[data-w=cluster]').forEach(Gauge); $$('[data-w=body]').forEach(Car);
+window.CARS=CARS; window.sendDoor=n=>send({t:'door',n,v:'toggle'});
+(function loop(){GAUGES.forEach(g=>g.tick());requestAnimationFrame(loop);})();
+
+/* ===================== controls ===================== */
+const held={thr:false,brk:false}, PAD={thr:0,brk:0};
+setInterval(()=>{const t=Math.max(held.thr?1:0,PAD.thr),b=Math.max(held.brk?1:0,PAD.brk);
+  if(t>0)send({t:'throttle',v:+t.toFixed(2)});if(b>0)send({t:'brake',v:+b.toFixed(2)});},50);
+function pedal(btn,key){
+  const set=v=>{held[key]=v;btn.classList.toggle('down',v);if(v)send({t:key==='thr'?'throttle':'brake',v:1});};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);set(true);});
+  ['pointerup','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>set(false)));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  return set;
+}
+const setThr=pedal($('bThr'),'thr'), setBrk=pedal($('bBrk'),'brk');
+function signal(which){
+  const d=S?S.decoded:{left:false,right:false}, both=d.left&&d.right; let mode='off';
+  if(which==='left')mode=(d.left&&!d.right)?'off':'left';
+  if(which==='right')mode=(d.right&&!d.left)?'off':'right';
+  if(which==='hazard')mode=both?'off':'hazard';
+  send({t:'signal',v:mode});
+}
+const door=n=>send({t:'door',n,v:'toggle'});
+$('bL').onclick=()=>signal('left');$('bR').onclick=()=>signal('right');$('bH').onclick=()=>signal('hazard');
+$('bLock').onclick=()=>send({t:'doors',v:'lock'});$('bUnlock').onclick=()=>send({t:'doors',v:'unlock'});
+$$('[data-door]').forEach(b=>b.onclick=()=>door(+b.dataset.door));
+$('swNoise').onchange=e=>send({t:'noise',v:e.target.checked});
+$('swTx').onchange=e=>send({t:'tx',v:e.target.checked});
+const toggleNoise=()=>S&&send({t:'noise',v:!S.ctl.noise});
+addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const k=e.key;
+  if(k==='ArrowUp'){if(!held.thr)setThr(true);e.preventDefault();return;}
+  if(k==='ArrowDown'){if(!held.brk)setBrk(true);e.preventDefault();return;}
+  if(e.repeat)return;
+  if(k==='ArrowLeft'){signal('left');e.preventDefault();}
+  else if(k==='ArrowRight'){signal('right');e.preventDefault();}
+  else if(k==='h'||k==='H')signal('hazard');
+  else if(k==='l'||k==='L')$('bLock').click();
+  else if(k==='u'||k==='U')$('bUnlock').click();
+  else if(['1','2','3','4'].includes(k))door(+k-1);
+});
+addEventListener('keyup',e=>{if(e.key==='ArrowUp')setThr(false);if(e.key==='ArrowDown')setBrk(false);});
+addEventListener('blur',()=>{setThr(false);setBrk(false);});
+
+/* hints */
+function applyHints(){
+  $$('.swHints').forEach(s=>s.checked=hints);
+  $$('.hintBox').forEach(b=>{b.style.display=hints?'block':'none';
+    if(S)b.innerHTML=`speed &rarr; <code>${S.hints.speed}</code> big-endian, km/h&times;100<br>signals &rarr; <code>${S.hints.signal}</code> bit0 L, bit1 R<br>doors &rarr; <code>${S.hints.door}</code> bit set = locked`;});
+  $$('#idBody tr').forEach(r=>r.querySelector('.m').innerHTML=meaning(r.dataset.label));
+  rerenderConsoles(); renderChips();
+}
+$$('.swHints').forEach(s=>s.onchange=()=>{hints=s.checked;localStorage.hints=hints?'1':'0';applyHints();});
+const meaning=l=>(l&&hints)?`<span class="lab">${l}</span>`:'<span class="unk">?</span>';
+
+/* ===================== gamepad ===================== */
+const PADMAP={14:()=>signal('left'),15:()=>signal('right'),12:()=>signal('hazard'),13:()=>send({t:'signal',v:'off'}),
+  4:()=>send({t:'doors',v:'lock'}),5:()=>send({t:'doors',v:'unlock'}),0:()=>door(0),1:()=>door(1),2:()=>door(2),3:()=>door(3),
+  9:toggleNoise,8:()=>toggleRec()};
+const BTN_NAMES=['✕','○','□','△','L1','R1','L2','R2','SHARE','OPT','L3','R3','↑','↓','←','→','PS'];
+let padPrev=[], padFrame=0, padActive=null;
+function pollPad(){
+  let gp=null;
+  try{gp=navigator.getGamepads?[...navigator.getGamepads()].find(p=>p&&p.connected):null;}catch(e){gp=null;}
+  if(gp){
+    const bv=i=>gp.buttons[i]?gp.buttons[i].value:0, bp=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed), sy=gp.axes[1]||0;
+    const r2=gp.mapping==='standard'?bv(7):0, l2=gp.mapping==='standard'?bv(6):0;
+    PAD.thr=Math.max(r2>0.05?r2:0, sy<-0.2?(-sy-0.2)/0.8:0);
+    PAD.brk=Math.max(l2>0.05?l2:0, sy>0.2?(sy-0.2)/0.8:0);
+    gp.buttons.forEach((b,i)=>{if(b.pressed&&!padPrev[i]&&PADMAP[i]&&i!==6&&i!==7)PADMAP[i]();});
+    padPrev=gp.buttons.map(b=>b.pressed);
+    if(padActive!==gp.id){padActive=gp.id;toast('Gamepad connected',gp.id,true);}
+    if(++padFrame%4===0){
+      $('padState').textContent=gp.mapping==='standard'?'Connected':'Connected (non-standard mapping)';$('padState').style.color='var(--g)';
+      $('padName').textContent=gp.id;
+      $('padT').style.width=(PAD.thr*100)+'%';$('padTv').textContent=Math.round(PAD.thr*100)+'%';
+      $('padB').style.width=(PAD.brk*100)+'%';$('padBv').textContent=Math.round(PAD.brk*100)+'%';
+      $('padBtns').innerHTML=gp.buttons.slice(0,17).map((b,i)=>`<span class="${b.pressed?'on':''}">${BTN_NAMES[i]||i}</span>`).join('');
+    }
+  }else{
+    PAD.thr=PAD.brk=0;
+    if(padActive){padActive=null;toast('Gamepad','Controller disconnected');$('padState').textContent='Not detected';$('padState').style.color='';$('padT').style.width=$('padB').style.width='0';}
+  }
+  requestAnimationFrame(pollPad);
+}
+if(!navigator.getGamepads){
+  $('padHelp').innerHTML=window.isSecureContext?'This browser does not support the Gamepad API.':
+   'Your browser blocks gamepads on plain <b>http://</b> pages. Fix: open the lab through an SSH tunnel so it is <code>localhost</code>:<pre>ssh -L 8000:localhost:8000 sunrise@'+location.hostname+'</pre>then browse <code>http://localhost:8000</code>.';
+}else{
+  $('padHelp').innerHTML='Tip: plug the pad into <b>this</b> computer (USB or Bluetooth). Browsers only expose it after you press a button.';
+  addEventListener('gamepadconnected',()=>{});requestAnimationFrame(pollPad);
+}
+
+/* ===================== vehicle render ===================== */
+function renderVehicle(){
+  const d=S.decoded,c=S.ctl;
+  GAUGES.forEach(g=>g.set(d));CARS.forEach(x=>x.set(d));
+  $('bL').classList.toggle('on',d.left&&!d.right);$('bR').classList.toggle('on',d.right&&!d.left);$('bH').classList.toggle('on',d.left&&d.right);
+  $$('[data-door]').forEach(b=>b.classList.toggle('on',!d.doors[+b.dataset.door]));
+  $('bThr').querySelector('.pf').style.height=(c.throttle*100)+'%';$('bBrk').querySelector('.pf').style.height=(c.brake*100)+'%';
+  $('tSpd').textContent=d.speed.toFixed(0);$('tFps').textContent=S.fps;$('tIds').textContent=S.ids.length;$('tAl').textContent=S.alerts;
+  $('tAlW').classList.toggle('warn',S.alerts>0);
+  const m=Math.floor(S.uptime/60);$('tUp').textContent=m+':'+String(S.uptime%60).padStart(2,'0');
+  $('ctlOff').style.display=c.enabled?'none':'block';
+  $$('#ctl .btn,#swNoise,#swTx').forEach(el=>el.disabled=!c.enabled);
+  $('swNoise').checked=c.noise;$('swNoise').disabled=!c.enabled||!c.noise_available;$('swTx').checked=c.tx;
+  $('ctlState').textContent=!c.enabled?'Read-only':c.paused?'Paused by replay':c.tx?'Transmitting':'Transmit off';
+  $('ctlState').style.color=c.paused||!c.tx?'var(--a)':'';
+  // header badges
+  $('bRec').classList.toggle('show',S.rec.active);$('bRec').textContent='REC '+(S.rec.active?S.rec.secs.toFixed(0)+'s':'');
+  $('bRep').classList.toggle('show',!!S.replay.active);$('bRep').textContent='REPLAY '+(S.replay.active?Math.round(S.replay.progress*100)+'%':'');
+  $('bIds').classList.toggle('show',S.alerts>0);$('bIds').textContent=`IDS ALERT ×${S.alerts}`;
+}
+
+/* ===================== consoles ===================== */
+const EV=[];
+function evHTML(e){
+  const showId=e.id&&(e.kind!=='decode'||hints);
+  return `<div class="ev ${e.lvl}"><span class="ts">[${e.ts}]</span><span class="lv">${e.lvl.toUpperCase().padEnd(5)}</span>${esc(e.msg)}${showId?`<span class="cid">0x${e.id}</span>`:''}</div>`;
+}
+function writeConsoles(list,full){
+  $$('[data-console]').forEach(c=>{
+    const stick=c.scrollTop+c.clientHeight>=c.scrollHeight-30;
+    if(full)c.innerHTML=list.map(evHTML).join('')+'<div class="prompt">root@gamkers:~#</div>';
+    else{const p=c.querySelector('.prompt');p&&p.insertAdjacentHTML('beforebegin',list.map(evHTML).join(''));
+      while(c.children.length>160)c.firstChild.remove();}
+    if(stick||full)c.scrollTop=c.scrollHeight;
+  });
+}
+function rerenderConsoles(){writeConsoles(EV,true);}
+function onEvents(list){
+  if(firstMsg){EV.length=0;EV.push(...list);rerenderConsoles();return;}  // fresh history per connection
+  if(!list.length)return;
+  EV.push(...list);while(EV.length>150)EV.shift();
+  writeConsoles(list,false);
+  for(const e of list){
+    if(e.lvl==='alert'){toast('IDS alert',e.msg);
+      try{const gp=[...navigator.getGamepads()].find(p=>p&&p.connected);gp&&gp.vibrationActuator&&gp.vibrationActuator.playEffect('dual-rumble',{duration:250,strongMagnitude:.8,weakMagnitude:.6});}catch(_){}}
+    else if(/^REC saved|^REPLAY finished/.test(e.msg)){toast('OK',e.msg,true);if(/^REC saved/.test(e.msg))loadLib();}
+  }
+}
+writeConsoles([],true);
+
+/* ===================== monitor ===================== */
+const rows=new Map();
+const asc=b=>b.map(h=>{const n=parseInt(h,16);return n>=32&&n<127?String.fromCharCode(n):'.';}).join('');
+function ensureRow(i){
+  let r=rows.get(i.id); if(r)return r;
+  r=document.createElement('tr');r.dataset.id=i.id;r.dataset.label=i.label;
+  r.innerHTML=`<td class="id"><span class="dot"></span>${i.id}</td><td class="m"></td><td class="n"></td><td class="hz"></td><td class="d"></td><td class="a"></td><td><span class="x" title="mute">&times;</span></td>`;
+  r.querySelector('.x').onclick=()=>{muted.add(i.id);saveMuted();applyFilters();};
+  r.querySelector('.m').innerHTML=meaning(i.label);
+  rows.set(i.id,r);
+  $('idBody').append(...[...rows.values()].sort((a,b)=>parseInt(a.dataset.id,16)-parseInt(b.dataset.id,16)));
+  return r;
+}
+function saveMuted(){localStorage.muted=JSON.stringify([...muted]);$('muteN').textContent=muted.size?`(${muted.size})`:'';}
+function applyFilters(){
+  const q=$('filter').value.trim().toUpperCase();
+  rows.forEach((r,id)=>r.classList.toggle('mute',muted.has(id)||(q&&!id.includes(q))||(hideQuiet&&r.classList.contains('quiet'))));
+}
+function renderMonitor(){
+  $('mFps').textContent=S.fps+'/s';$('mIds').textContent=S.ids.length;$('mTot').textContent=S.total.toLocaleString();$('mAl').textContent=S.alerts;
+  if(paused||!$('mon').classList.contains('on'))return;
+  for(const i of S.ids){
+    const r=ensureRow(i);
+    r.classList.toggle('quiet',!i.active);r.classList.toggle('al',i.alert);r.querySelector('.dot').classList.toggle('live',i.active);
+    r.querySelector('.n').textContent=i.count;r.querySelector('.hz').textContent=i.hz||'-';
+    const dc=r.querySelector('.d');
+    while(dc.children.length<i.bytes.length){const s=document.createElement('span');s.className='by';dc.append(s);}
+    while(dc.children.length>i.bytes.length)dc.lastChild.remove();
+    i.bytes.forEach((b,k)=>{const s=dc.children[k];s.textContent=b;const a=Math.max(0,1-i.age[k]/2);
+      s.style.background=a>0?`rgba(${ACC_RGB},${(0.1+a*0.55).toFixed(2)})`:'';s.style.color=a>0.5?'var(--on-acc)':'';});
+    r.querySelector('.a').textContent=asc(i.bytes);
+  }
+  applyFilters();
+  const q=$('filter').value.trim().toUpperCase();
+  $('recBody').innerHTML=S.recent.slice().reverse().filter(f=>!muted.has(f.id)&&(!q||f.id.includes(q))).slice(0,40)
+    .map(f=>`<tr><td class="mut">${f.t.toFixed(3)}</td><td>${f.id}</td><td>${f.dlc}</td><td>${f.data}</td></tr>`).join('');
+}
+$('filter').oninput=applyFilters;
+$('bPause').onclick=e=>{paused=!paused;e.currentTarget.innerHTML=paused?'&#9654; Resume':'&#10074;&#10074; Pause';e.currentTarget.classList.toggle('on',paused);};
+$('bQuiet').onclick=e=>{hideQuiet=!hideQuiet;e.currentTarget.classList.toggle('on',hideQuiet);applyFilters();};
+$('bUnmute').onclick=()=>{muted.clear();saveMuted();applyFilters();};
+$('bReset').onclick=()=>fetch('/api/reset',{method:'POST'}).then(()=>{rows.clear();$('idBody').innerHTML='';});
+saveMuted();
+/* sparklines */
+const hist=Array(90).fill(0);
+setInterval(()=>{if(!S)return;hist.push(S.fps);hist.shift();$$('[data-spark]').forEach(drawSpark);},1000);
+function drawSpark(c){
+  const dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+  const mx=Math.max(10,...hist);x.beginPath();
+  hist.forEach((v,i)=>{const px=i/(hist.length-1)*w,py=h-3-(v/mx)*(h-12);i?x.lineTo(px,py):x.moveTo(px,py);});
+  const cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue('--acc').trim();x.strokeStyle=ac;x.lineWidth=1.6;x.stroke();
+  x.lineTo(w,h);x.lineTo(0,h);const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,ac+'40');gr.addColorStop(1,ac+'00');x.fillStyle=gr;x.fill();
+  x.fillStyle=cs.getPropertyValue('--mut').trim();x.font='10px sans-serif';x.fillText('peak '+mx+'/s',4,10);
+}
+/* signal finder */
+let fHave={base:false,act:false}, fBusy=false, fIds=new Set();
+const fPost=p=>fetch('/api/finder/'+p,{method:'POST'}).then(r=>r.json());
+function fRecord(phase,label){
+  if(fBusy)return;fBusy=true;
+  fPost(phase).then(()=>{let t=4;$('fStatus').textContent=`recording ${label}... ${t}s`;
+    const iv=setInterval(()=>{t--;$('fStatus').textContent=`recording ${label}... ${t}s`;if(t<=0){clearInterval(iv);
+      fPost('stop').then(r=>{fHave[phase]=true;fBusy=false;fShow(r);});}},1000);});
+}
+function fShow(r){
+  const list=r.result;
+  $('fStatus').innerHTML=!fHave.base?'Step 1: leave the car alone and press &#9312;.':
+    !fHave.act?'Baseline saved. Step 2: press &#9313; and immediately do ONE action.':
+    list.length?`<b style="color:var(--acc)">${new Set(list.map(x=>x.id)).size} ID(s)</b> reacted to your action:`:'Nothing changed. Act right after pressing &#9313; and keep the baseline quiet.';
+  $('fBody').innerHTML=fHave.act?list.map(x=>`<tr><td><b style="color:var(--g)">${x.id}</b></td><td>${x.byte}</td><td>${x.before}</td>
+    <td>${x.after.join(' ')}${x.n>x.after.length?' &hellip;(+'+(x.n-x.after.length)+')':''}</td></tr>`).join(''):'';
+  fIds=new Set(list.map(x=>x.id));
+}
+$('fBase').onclick=()=>fRecord('base','baseline');
+$('fAct').onclick=()=>{if(!fHave.base){$('fStatus').textContent='Record the baseline first (step 1).';return;}fRecord('act','action');};
+$('fClr').onclick=()=>fPost('clear').then(r=>{fHave={base:false,act:false};fShow(r);});
+$('fIso').onclick=()=>{if(!fIds.size)return;rows.forEach((_,id)=>{fIds.has(id)?muted.delete(id):muted.add(id);});saveMuted();applyFilters();};
+
+/* ===================== capture / replay ===================== */
+let LIB=[], sel=null, selIds=new Set();
+const KNOWN=()=>S?[S.hints.speed,S.hints.signal,S.hints.door].map(h=>h.slice(2,5).toUpperCase().padStart(3,'0')):[];
+function api(url,opt){return fetch(url,opt).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j;});}
+function loadLib(){api('/api/rec').then(l=>{LIB=Array.isArray(l)?l:[];renderLib();}).catch(()=>{LIB=[];renderLib();});}
+const fmtDur=s=>s>=60?Math.floor(s/60)+'m'+String(Math.round(s%60)).padStart(2,'0')+'s':s.toFixed(1)+'s';
+function renderLib(){
+  $('libN').textContent=LIB.length+' saved';$('libEmpty').style.display=LIB.length?'none':'block';
+  $('libBody').innerHTML=LIB.map(r=>`<tr data-n="${esc(r.name)}" class="${sel&&sel.name===r.name?'sel':''}" style="cursor:pointer">
+    <td>${esc(r.name)}</td><td>${fmtDur(r.duration)}</td><td>${r.frames.toLocaleString()}</td><td>${Object.keys(r.ids).length}</td><td class="mut">${r.created.slice(5,16)}</td>
+    <td style="text-align:right"><button class="btn sm" data-a="pick">&#9654;</button> <a class="btn sm" href="/api/rec/${encodeURIComponent(r.name)}.log" download>&#11015;</a> <button class="btn sm danger" data-a="del">&#10005;</button></td></tr>`).join('');
+  $$('#libBody tr').forEach(tr=>{
+    const r=LIB.find(x=>x.name===tr.dataset.n);
+    tr.onclick=e=>{const a=e.target.closest('[data-a]');if(e.target.closest('a'))return;
+      if(a&&a.dataset.a==='del'){if(confirm(`Delete recording '${r.name}'?`))api('/api/rec/'+encodeURIComponent(r.name),{method:'DELETE'}).then(()=>{if(sel&&sel.name===r.name){sel=null;renderChips();}loadLib();});return;}
+      pick(r);};
+  });
+  if(sel&&!LIB.find(x=>x.name===sel.name)){sel=null;renderChips();}
+}
+function pick(r){sel=r;selIds=new Set(Object.keys(r.ids));$('repName').textContent=r.name;renderLib();renderChips();}
+function renderChips(){
+  if(!sel){$('chips').innerHTML='<span class="empty">Select a recording in the library.</span>';$('selN').textContent='';$('repName').textContent='no recording selected';return;}
+  const known=hints?KNOWN():[];
+  $('chips').innerHTML=Object.entries(sel.ids).map(([id,n])=>`<button class="chip ${selIds.has(id)?'on':''} ${known.includes(id)?'known':''}" data-id="${id}">${id}<small>${n}</small></button>`).join('');
+  $$('#chips .chip').forEach(c=>c.onclick=()=>{const id=c.dataset.id;selIds.has(id)?selIds.delete(id):selIds.add(id);renderChips();});
+  const tot=Object.values(sel.ids).length;$('selN').textContent=`${selIds.size}/${tot} IDs selected`;
+}
+$('selAll').onclick=()=>{if(sel){selIds=new Set(Object.keys(sel.ids));renderChips();}};
+$('selNone').onclick=()=>{selIds.clear();renderChips();};
+$('selInv').onclick=()=>{if(sel){selIds=new Set(Object.keys(sel.ids).filter(i=>!selIds.has(i)));renderChips();}};
+$('repPlay').onclick=()=>{
+  if(!sel)return toast('REPLAY','select a recording first');
+  if(!selIds.size)return toast('REPLAY','select at least one ID');
+  const all=selIds.size===Object.keys(sel.ids).length;
+  api('/api/replay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:sel.name,ids:all?[]:[...selIds],
+    speed:+$('repSpeed').value,loop:$('repLoop').checked,pause_ctl:$('repPause').checked})}).catch(e=>toast('REPLAY FAILED',e.message));
+};
+$('repStop').onclick=()=>api('/api/replay/stop',{method:'POST'});
+function toggleRec(){
+  if(S&&S.rec.active)return api('/api/rec/stop',{method:'POST'}).catch(e=>toast('REC',e.message));
+  const ids=$('recIds').value.split(/[\s,]+/).filter(Boolean);
+  const name=$('recName').value.trim()||undefined;
+  api('/api/rec/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,ids})})
+    .then(()=>$('recName').value='').catch(e=>toast('REC FAILED',e.message));
+}
+$('recBtn').onclick=toggleRec;
+$('libRefresh').onclick=loadLib;
+$('upFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const name=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_-]/g,'_').slice(0,40)||'import';
+  f.text().then(t=>api('/api/rec/upload?name='+encodeURIComponent(name),{method:'POST',body:t}))
+   .then(m=>{toast('IMPORTED',`${m.name}: ${m.frames} frames`,true);loadLib();}).catch(er=>toast('IMPORT FAILED',er.message));
+  e.target.value='';
+};
+function renderCapture(){
+  const r=S.rec, p=S.replay;
+  $('recBtn').classList.toggle('on',r.active);
+  $('recBtn').innerHTML=r.active?`&#9632; Stop recording &nbsp;<small style="display:inline;color:inherit">${esc(r.name)} &middot; ${r.secs.toFixed(1)}s &middot; ${r.frames.toLocaleString()} frames${r.full?' (FULL)':''}</small>`:'&#9679; Start recording';
+  $('recInfo').textContent=r.active?'Recording':'Idle';$('recInfo').style.color=r.active?'var(--red)':'';
+  $('repPlay').disabled=!!p.active||!S.ctl.enabled;$('repStop').disabled=!p.active;
+  $('repProg').style.width=((p.progress||0)*100)+'%';$('repProg').parentElement.classList.toggle('g',!p.active);
+  $('repSt').textContent=p.active?`replaying '${p.name}' ${p.speed}x${p.loop?' loop #'+p.pass:''}`:(p.error?'error: '+p.error:'idle');
+  $('repSt').style.color=p.active?'var(--a)':'';
+  $('repSent').textContent=(p.sent||0).toLocaleString()+(p.total?' / '+p.total.toLocaleString():'');
+}
+
+/* ===================== missions ===================== */
+const MISSIONS=[
+ ['Observe the bus','b','Start a capture on the virtual bus and watch the traffic. How many different IDs appear while the car is idle?','<pre>candump vcan0</pre>'],
+ ['Find the speed signal','b','Hold Throttle. Which ID changes with speed, and which bytes? Use the Signal finder or cansniffer.','<pre>cansniffer -c vcan0</pre>'],
+ ['Find the turn signals','b','Toggle left, right and hazard. Which byte and which bits control each lamp?',''],
+ ['Find the door locks','i','Unlock single doors. Map each door to a bit. Is a set bit locked or unlocked?',''],
+ ['Isolate from noise','i','With background traffic ON, mute IDs in the monitor until only your signals remain.',''],
+ ['Capture & replay (terminal)','i','Record a drive to a file, then replay it. Watch the cluster follow the replay.','<pre>candump -L vcan0 &gt; drive.log\ncanplayer -I drive.log</pre>'],
+ ['Targeted replay attack','i','In Capture / Replay, record a drive, then replay ONLY the speed ID. What happens to the doors and signals?',''],
+ ['Spoof a message','a','Turn Controller transmit OFF, then make the cluster show a speed you choose. Turn it back ON: why does it fight you?','<pre>cansend vcan0 244#0000002710</pre>'],
+ ['Trigger the IDS','a','Replay with "Pause vehicle controller" OFF. The IDS flags the ID arriving too fast. Why does rate detection work here?',''],
+ ['Build your own IDS','a','Write a python-can script that learns each ID\'s normal period and alerts on frames that arrive too fast or from unknown IDs.',''],
+];
+const done=new Set(JSON.parse(localStorage.missions||'[]'));
+function renderMissions(){
+  const T={b:['BEGINNER',''],i:['INTERMEDIATE','i'],a:['ADVANCED','a']};
+  $('misList').innerHTML=MISSIONS.map((m,i)=>`<label class="card ${done.has(i)?'done':''}"><input type="checkbox" data-i="${i}" ${done.has(i)?'checked':''}>
+    <div><h3>${m[0]}<span class="tag ${T[m[1]][1]}">${T[m[1]][0]}</span></h3><p>${m[2]}</p>${m[3]}</div></label>`).join('');
+  $$('#misList input').forEach(c=>c.onchange=()=>{c.checked?done.add(+c.dataset.i):done.delete(+c.dataset.i);localStorage.missions=JSON.stringify([...done]);renderMissions();});
+  $('misBar').style.width=(done.size/MISSIONS.length*100)+'%';$('misN').textContent=`${done.size} / ${MISSIONS.length} complete`;
+}
+renderMissions();
+
+/* ===================== connection ===================== */
+function setLink(ok,txt){const p=$('hLink');p.className='link '+(ok?'on':'off');p.textContent=txt;}
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onmessage=e=>{
+    S=JSON.parse(e.data);
+    setLink(S.connected,S.connected?'Connected':'CAN interface down');
+    $('hFps').textContent=S.fps;$('hTot').textContent=S.total.toLocaleString();$('hChan').textContent=S.channel;
+    renderVehicle();renderMonitor();renderCapture();onEvents(S.events);
+    if(firstMsg){firstMsg=false;applyHints();}
+  };
+  ws.onclose=()=>{setLink(false,'Offline');setThr(false);setBrk(false);setTimeout(()=>{firstMsg=true;EV.length=0;connect();},1500);};
+}
+connect();
+</script>
+<script type="module">
+import {createCar3D} from '/static/car3d.js';
+for(const c of window.CARS){
+  let w=null; try{w=createCar3D(c.host,{interactive:c.ia,mini:!!c.host.closest('.mini'),onDoor:window.sendDoor});}catch(e){console.warn('3D car unavailable',e);}
+  if(w)c.set=w.set;   // otherwise the 2D drawing stays
+}
+</script></body></html>

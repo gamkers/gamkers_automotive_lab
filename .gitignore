@@ -1,0 +1,5 @@
+dashboard/venv/
+__pycache__/
+*.pyc
+export/
+dashboard/recordings/
